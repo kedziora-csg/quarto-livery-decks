@@ -39,8 +39,10 @@ template's half width each, keeps the first two `.column`s (dropping the rest, s
   a quote beside a picture or table stays pandoc's (is_grid() false), its quote pandoc's own
   blockquote, warned of.
 - Two shapes of pandoc's own writer are grid slides too (is_grid(), when grid_draws() holds: the grid
-  draws every picture and table in the columns): a column with text after a picture or table (pandoc
-  drops the text, silently) and body text before or after the columns div (pandoc splits the slide).
+  draws every picture and table in the columns): a column with text as well as a picture or table
+  (mixes_text(): pandoc demotes the slide to Comparison, the text above the shape in a heading box,
+  the text after it dropped, silently) and body text before or after the columns div (pandoc splits
+  the slide). A column of only a picture or table stays the plain tier's.
   A column with text after a shape the grid cannot draw stays pandoc's, warned of. A slide of text
   or boxes (a .lead, a .strip, a rail, a quote), then one picture or simple table, then text, a
   strip, a quote or nothing (no columns) is text_then_figure()'s: the text before stays in the

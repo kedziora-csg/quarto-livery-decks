@@ -20,6 +20,14 @@ A release's entry is written here before its tag is pushed, and becomes its note
 
 ### Decks
 
+- **A picture under text in a column, in pptx**: a two-column slide whose column holds text and a
+  picture or simple table (code, then bullets, then a plot; or bullets, a figure, then a line) is
+  drawn as HTML and the PDF stack it: the text, the picture at the column's width under it, then
+  any text after it. pandoc's writer demoted it to the Comparison layout, the text above the
+  picture squeezed into a small heading box and the text after it dropped. A column of only a
+  picture or table beside text stays pandoc's Two Content, as before; a linked picture under text
+  still does not stack (warned of).
+
 - **`make qa` no longer fails a table slide under a watermark**: a letter of the turned watermark
   over a table read as a cell running into the next column (a deck with `watermark: DRAFT` failed
   three table slides on an "A" and a "T"). The table check now drops the watermark's pieces, as

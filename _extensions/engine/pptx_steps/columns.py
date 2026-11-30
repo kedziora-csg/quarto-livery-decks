@@ -12,7 +12,7 @@ others at 0). A picture or table pandoc placed in a column moves with it: a pict
 old column scales to the new one (its aspect kept, no taller than the column), a narrower one only
 shrinks if it no longer fits, centered either way; a table takes the column's width, its grid
 columns scaled to it (style_tables then re-splits them inside it). A columns slide pandoc laid out
-on another layout (Comparison: text above a picture or table in a column) keeps the template's
+on another layout (Comparison: text above a picture or table the grid cannot draw) keeps the template's
 halves, with a warning naming the slide. Idempotent: the line is gone
 after one pass. After slide_layout (which leaves a columns slide's frames to this), before
 style_tables and type_step.

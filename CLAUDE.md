@@ -803,8 +803,9 @@ the suite on another pandoc.
   there: beside a picture or table it demotes the slide. A *grid* slide (what `is_grid()` counts,
   the one list above it: more than two columns, a `.card`, a `.lead`, a `.strip`, a rail, a
   `.gallery`, a quote; and, when the grid draws its pictures and tables (`grid_draws()`), a column
-  with text after one, which pandoc drops, or body text before or after the columns, which pandoc
-  splits off: #178) is flattened on purpose into one
+  with text as well as one (`mixes_text()`: pandoc demotes the slide to Comparison, the text above
+  the shape in a tiny heading box, the text after it dropped), or body text before or after the
+  columns, which pandoc splits off: #178) is flattened on purpose into one
   placeholder with marker paragraphs (`⟦engine:columns widths=...⟧`, `⟦engine:column⟧`,
   `⟦engine:end⟧`), which `grid.py` redraws as text boxes carrying the master's body list style
   and deletes. A picture in a grid column or card (`cell_figure()`: a figure, an image line, a
@@ -817,9 +818,12 @@ the suite on another pandoc.
   text-node limit); `diagram-dark.lua` runs before it in pptx for that reason. A table in a card
   is refused in every format alike (`tabled_row()`: the row is drawn as plain columns, warned). Any
   other picture or table in a grid column is not drawn in it (`grid-pptx.lua` warns; pandoc splits
-  the slide, which `make qa`'s count catches). Text after a picture or table in a column makes a
-  grid slide when the grid draws the shape (`text_after_shape()`); after one it cannot draw (a linked
-  picture, a table with spans), pandoc drops the text and `grid-pptx.lua` warns, naming the slide.
+  the slide, which `make qa`'s count catches). Text above or after a picture or table in a column
+  makes a grid slide when the grid draws the shape (`mixes_text()`), so a column stacks code, bullets,
+  a plot and more text as HTML and the PDF do; a column of only a picture or table stays Two Content.
+  Beside one it cannot draw (a linked picture, a table with spans), pandoc drops the text after it
+  (`text_after_shape()`, `grid-pptx.lua` warns, naming the slide) and lays the slide out on
+  Comparison (`columns.py` warns).
 - **Cards and boxes** (`::: {.lead}`, `::: {.column .card role= .pick .solid}` with `###`,
   `[..]{.sub}`, `[..]{.label}`, `[..]{.big}`, `::: {.strip role=}`, status items `- [x]`/`[!]`/`[-]`
   in a card or `::: {.status}`): `engine-common.lua` reads them once (`card_attrs()`,

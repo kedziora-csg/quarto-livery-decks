@@ -180,6 +180,34 @@ mpirun -n 4 ./a.out
 :::
 ::::
 
+## A picture under text in each column
+
+:::: {.columns}
+::: {.column width="46%"}
+```bash
+numactl --cpunodebind=0 ./step
+```
+
+- Code, a bullet, then a picture
+
+![](images/example.jpg)
+:::
+::: {.column width="54%"}
+- The picture takes its column's width
+- and shrinks to leave its text room
+
+![Under the bullets, its caption](images/gallery-6.jpg)
+
+Text after the picture stays under it.
+:::
+::::
+
+::: {.notes}
+A column may stack code, bullets, a figure or a plot, then more text, top to bottom, in every
+format. In pptx the engine draws the slide: pandoc's own layout would squeeze the text above the
+picture into a small heading box and drop the text after it.
+:::
+
 ## Three plain columns
 
 :::: {.columns}

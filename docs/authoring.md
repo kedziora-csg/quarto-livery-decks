@@ -158,9 +158,12 @@ without a width takes an equal share of what is left.
 ```
 
 - **Two columns** are pandoc's own two-column layout in pptx, set to their widths after
-  rendering; a picture or table in a column moves and scales with it. Text before or after the
-  columns, or after a picture or table in a column, makes the slide one the engine draws (the
-  next point's way): pandoc would split the slide over it, or drop the text.
+  rendering; a column of only a picture or table moves and scales with it. Text before or after
+  the columns, or a column holding text as well as a picture or table, makes the slide one the
+  engine draws (the next point's way): pandoc would split the slide over it, or squeeze the text
+  above the picture into a small heading box and drop the text after it. So a column can stack
+  code, bullets, a plot, then more text, top to bottom, as HTML and the PDF draw it; the picture
+  takes the column's width, shrinking to leave the text room.
 - **Three or more columns** are drawn in pptx as text boxes at the same widths (pandoc's pptx
   keeps only two). A picture in one of them (`![Caption](path)`, an image line, or a plot cell)
   takes the column's width in every format, its aspect kept (a `width=` keeps its own), the
@@ -173,9 +176,10 @@ without a width takes an equal share of what is left.
   (`geometry.wide-margin`), in every format: the deliberate way to room for four columns or a
   wide table.
 - A livery may draw a **rule** between columns (`boxes.columns.rule`; nasa-jsc-eg does).
-- In pptx, text after a picture or table the engine cannot draw in a column (a linked picture, a
-  table with merged cells or blocks in them) is dropped by pandoc; the render warns, naming the
-  slide. Keep that text above it or in the other column.
+- In pptx, a picture or table the engine cannot draw in a column (a linked picture, a table with
+  merged cells or blocks in them) stays pandoc's: text after it is dropped (the render warns,
+  naming the slide) and text above it lands in a small heading box (the `columns` step warns of
+  the Comparison layout). Give it a column of its own, or a slide.
 
 ## Cards and lead boxes
 

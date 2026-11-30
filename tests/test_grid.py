@@ -521,9 +521,11 @@ def test_default_roles(deck):
 
 
 def test_comparison_warns(tmp_path):
-    """A two-column slide pandoc lays out on Comparison (text above a picture in a column) is not
-    framed: columns.py warns, naming the slide and the layout, and the notes line is still gone."""
-    md = '## Compare\n\n:::: {.columns}\n::: {.column width="60%"}\nText\n\n![](p.jpg)\n:::\n::: {.column}\nRight\n:::\n::::\n'
+    """A two-column slide pandoc lays out on Comparison (text above a linked picture in a column, which
+    the grid does not draw; any other picture under text is a grid slide) is not framed: columns.py
+    warns, naming the slide and the layout, and the notes line is still gone."""
+    md = ('## Compare\n\n:::: {.columns}\n::: {.column width="60%"}\nText\n\n[![](p.jpg)](https://example.org)\n:::\n'
+          '::: {.column}\nRight\n:::\n::::\n')
     shutil.copy(IMAGE, tmp_path / "p.jpg")
     d = ROOT / "liveries" / "ncar"
     pandoc = pandoc_exe()

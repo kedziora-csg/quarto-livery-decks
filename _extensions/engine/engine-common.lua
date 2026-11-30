@@ -794,6 +794,25 @@ local function text_after_shape(col)
   return false
 end
 
+-- Whether a column mixes text with its picture or table: some block of text (not an aside, no
+-- shape in it; inside a div holding the shape, a cell's code beside its plot) besides the shape.
+-- pandoc's pptx writer demotes such a slide to its Comparison layout, the text before the shape
+-- squeezed into the small heading boxes and the text after it dropped, so the grid tier stacks the
+-- column as HTML and the PDF do.
+local function has_text(blocks)
+  for _, b in ipairs(blocks) do
+    if not is_aside(b) then
+      if not holds_shape(b) then return true end
+      if b.t == "Div" and has_text(b.content) then return true end
+    end
+  end
+  return false
+end
+
+local function mixes_text(col)
+  return holds_shape(col) and has_text(col.content)
+end
+
 -- A grid slide, the one list (the prose elsewhere says "what is_grid() counts"): the columns div has
 -- more than two columns, a .card column (unless the row holds a table: tabled_row(), plain columns in
 -- every format), or a column holding a quote (unless a column holds a picture
@@ -801,9 +820,11 @@ end
 -- blocks) has a .lead, a .strip, a .steps, a .timeline, a .gallery or a quote of its own. pptx draws one
 -- from marker paragraphs (grid-pptx.lua, pptx_steps/grid.py and gallery.py); pandoc's two placeholders
 -- cannot hold it. Two shapes pandoc's own writer gets wrong are grid slides too, when the grid draws
--- their pictures and tables (grid_draws()): a column with text after a picture or table (pandoc drops
--- that text), and body text before or after the columns div (pandoc splits the slide; a heading at or
--- above the slide level and the asides are not body).
+-- their pictures and tables (grid_draws()): a column with text as well as a picture or table
+-- (mixes_text(): pandoc demotes the slide to Comparison, squeezing the text before the shape into a
+-- heading box and dropping the text after it), and body text before or after the columns div (pandoc
+-- splits the slide; a heading at or above the slide level and the asides are not body). A column of
+-- only a picture or table, beside text, stays pandoc's Two Content.
 local function is_grid(div, blocks)
   local cols = column_shares(div)
   if #cols > 2 then return true end
@@ -825,7 +846,7 @@ local function is_grid(div, blocks)
   local drawn = grid_draws(div.content)
   if beside and drawn then return true end
   for _, c in ipairs(cols) do
-    if text_after_shape(c) and drawn then return true end
+    if mixes_text(c) and drawn then return true end
   end
   return false
 end
