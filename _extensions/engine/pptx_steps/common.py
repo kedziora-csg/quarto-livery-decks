@@ -28,6 +28,8 @@ from pptx.util import Emu
 
 import livery as livery_mod
 
+from . import docprops
+
 LIVERY = livery_mod.load()
 K = livery_mod.canvas_scale(LIVERY)                # the canvas height over 540 pt: scales absolute pads
 BOXES = LIVERY["boxes"]                            # the boxes' numbers, every format's (livery.json boxes)
@@ -289,6 +291,16 @@ MARK = re.compile(r"^⟦engine:(\w+)(?:\s+(.*))?⟧$")   # a grid-pptx.lua marke
 _MONO = LIVERY["typography"].get("monospace")
 CODE_FACES = {"Courier", (LIVERY.get("pptx") or {}).get("code-typeface"),
               _MONO.get("family") if isinstance(_MONO, dict) else _MONO} - {None, ""}   # pandoc's code faces (its monofont)
+
+
+def deck_code_face(prs):
+    """The deck's own `monofont:` (its front matter, which pandoc writes as a custom property) as a
+    code face too, so a deck that sets one (`format: engine-pptx: monofont: Menlo`) has its code
+    blocks read as blocks: else split_br() cuts one into a paragraph a line and code_blocks neither
+    keeps its lines nor fits it. Idempotent; code_blocks.normalize() calls it first."""
+    face = docprops.prop(prs, "monofont")
+    if face:
+        CODE_FACES.add(face.strip())
 
 
 def is_code_para(p):

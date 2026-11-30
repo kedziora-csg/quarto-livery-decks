@@ -10,9 +10,11 @@ slide is flattened into marker paragraphs and grid.py stacks each column as HTML
 its text boxes, then the picture at the column's width, then the text after it. A code block keeps
 its monospace runs and its lines there; an executed cell's code beside its plot counts as text. A
 column of only a picture beside a column of text stays pandoc's Two Content (columns.py frames it);
-a linked picture under text, which the grid does not draw, stays pandoc's too. grid-pptx.lua runs
-under plain pandoc, the steps in a subprocess under ncar's LIVERY_DIR. Needs pandoc
-($QUARTO_PANDOC).
+a linked picture under text, which the grid does not draw, stays pandoc's too. A column's code is
+fit to its text box before the column is measured (code_blocks.fit_box()), so a block of long
+lines above a picture leaves the picture its room, and a deck's own `monofont:` is a code face, its
+block one paragraph of lines. grid-pptx.lua runs under plain pandoc, the steps in a subprocess
+under ncar's LIVERY_DIR. Needs pandoc ($QUARTO_PANDOC).
 """
 
 import re
@@ -20,6 +22,8 @@ import shutil
 import subprocess
 
 import pytest
+
+from pptx.util import Inches
 
 from conftest import ENGINE, ROOT, flat, pandoc_exe, run_steps
 
@@ -122,3 +126,46 @@ def test_linked_stays_pandocs(deck):
     s = slide(prs, "Linked under text")
     assert s.slide_layout.name != "Two Content" and len(pictures(s)) == 1, s.slide_layout.name
     assert "Comparison" in err, err
+
+
+LONG = "\n".join(f"numactl --cpunodebind={k} --membind={k} ./st.sh {k}" for k in range(8))   # 44 characters a line
+CODE_MD = "## Long code\n\n" + COLS.format("```bash\n" + LONG + "\n```\n\n![](p.png)", "- Right one\n- Right two")
+
+
+@pytest.fixture(scope="module")
+def long_code(tmp_path_factory):
+    """The long-code slide through pptx_post.py, its code in the deck's own monofont (Menlo)."""
+    tmp = tmp_path_factory.mktemp("long-code")
+    shutil.copy(ROOT / "decks" / "quickstart" / "screenshots" / "hero.png", tmp / "p.png")
+    out = tmp / "t.pptx"
+    subprocess.run([pandoc_exe(), "--lua-filter", str(FILTER), "--reference-doc", str(NCAR / "template.pptx"),
+                    "-M", "monofont=Menlo", "-o", str(out)], input=CODE_MD, text=True, cwd=tmp, check=True, capture_output=True)
+    r = run_steps(out, None, NCAR)
+    from pptx import Presentation
+    return r.stdout + r.stderr, Presentation(str(out)).slides[0]
+
+
+def test_code_leaves_the_picture_room(long_code):
+    """Eight long code lines above a picture: the code fit to the column before it is measured, so
+    the picture keeps a real height (it was squeezed to PIC_FLOOR, about a third of an inch) and
+    sits under the code; no warning that the column ran out of room."""
+    err, s = long_code
+    (pic,) = pictures(s)
+    code = holding(s, "numactl")
+    # unfit, the code's lines wrapped at the body size: 0.59 x 0.33 in; fit, about 1.6 x 0.9 in
+    assert pic.height > Inches(0.75) and pic.width > Inches(1.4), (pic.width / 914400, pic.height / 914400)
+    assert code.top + code.height <= pic.top, "the picture over the code"
+    assert "need more room than it has" not in err, err
+
+
+def test_deck_monofont_is_code(long_code):
+    """A deck's `monofont:` (Menlo) block stays one paragraph of lines (a:br), single-spaced, at no
+    more than the code size, not a paragraph a line."""
+    from pptx.oxml.ns import qn
+    _, s = long_code
+    box = holding(s, "numactl")
+    paras = [p for p in box.text_frame.paragraphs if "numactl" in p.text]
+    assert len(paras) == 1 and len(paras[0]._p.findall(qn("a:br"))) == 7, [p.text for p in paras]
+    runs = [r for r in paras[0].runs if r.text.strip()]
+    assert {r.font.name for r in runs} == {"Menlo"}, {r.font.name for r in runs}
+    assert all(r.font.size is not None and r.font.size.pt <= 10 for r in runs), {r.font.size for r in runs}

@@ -185,10 +185,12 @@ mpirun -n 4 ./a.out
 :::: {.columns}
 ::: {.column width="46%"}
 ```bash
-numactl --cpunodebind=0 ./step
+numactl --cpunodebind=0 --membind=0 ./step 0
+numactl --cpunodebind=1 --membind=1 ./step 1
+numactl --cpunodebind=2 --membind=2 ./step 2
 ```
 
-- Code, a bullet, then a picture
+- Code fit to its column, then a picture
 
 ![](images/example.jpg)
 :::

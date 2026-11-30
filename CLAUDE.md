@@ -201,7 +201,9 @@ and the image's smoke test a bare directory with no Makefile at all (`make -f
   (on the zip's parts), then
   `code_blocks.normalize` (a code block's lines: pandoc writes an unhighlighted one's as raw line
   feeds, which LibreOffice draws as paragraphs, double-spaced; they become `a:br`, each line's
-  leading spaces no-break spaces; `common.is_code_para()`, which `split_br()` leaves whole), `style_footnotes`, `link_captions`, `details` (a details slide's tab and hidden flag, before `slide_layout`: a split slide's halves are found by their titles, and a full slide loses its title there), `style_tables.prepare` (every table's columns as drawn, `settle()`: widths only, computed on a copy whose header is in its capitals, since `scale=` still sizes the runs; so a note under a table or a centered one is placed by the table's rows as drawn; `figures.draw_table()` settles its own), `slide_layout`, `columns` (a two-column slide at its
+  leading spaces no-break spaces; `common.is_code_para()`, which `split_br()` leaves whole: its code
+  faces `common.CODE_FACES`, pandoc's Courier, the livery's mono and, added here, the deck's own
+  `monofont:` from the custom properties, `deck_code_face()`; a face not among them is not code), `style_footnotes`, `link_captions`, `details` (a details slide's tab and hidden flag, before `slide_layout`: a split slide's halves are found by their titles, and a full slide loses its title there), `style_tables.prepare` (every table's columns as drawn, `settle()`: widths only, computed on a copy whose header is in its capitals, since `scale=` still sizes the runs; so a note under a table or a centered one is placed by the table's rows as drawn; `figures.draw_table()` settles its own), `slide_layout`, `columns` (a two-column slide at its
   widths and the livery's gap, from `grid-pptx.lua`'s notes line), `grid` (a grid slide from its
   marker paragraphs), `status_glyphs` (a ✓ ⚠ ✗ item's glyph as its bullet), `links` (a hyperlink on a field slide, `common.field_ink()`: a dark or composed slide, in the field's text color with Office's `hlinkClr val="tx"` extension, since PowerPoint draws a link in the theme's hlink, the livery's primary, whatever its run says), `movie` (each movie over its
   poster, in the poster's final frame), `style_tables` (no column narrower than its widest word, `floors()`, a short cell kept on one line from a wrapping column, warned of when the words pass the width; tables drawn as in the
@@ -209,7 +211,8 @@ and the image's smoke test a bare directory with no Makefile at all (`make -f
   as HTML and PDF do), `watermark` (the same, and after every step that adds a slide's shapes) and
   `type_step` (a deck's `type-body:`/`type-scale:`) and `code_blocks.fit` (a block wider than its
   box set smaller, to the half point, no smaller than the table type, warned of past it; last, at
-  the sizes the deck shows) on one
+  the sizes the deck shows; `grid` fits a column's or card's code the same way first, `fit_box()`,
+  before it measures the column, so wrapped code lines don't take a picture's room) on one
   python-pptx Presentation; each is a module with a `run()`, the order's reasons are in the driver; `pptx_steps/common.py` reads the livery once and holds what the
   steps share (`LIVERY`, `K`, `BOXES`, `SLACK`, `rect`, `rpr`, `set_fill`, `take_marker`/`peek_marker`, `BAND`, `PHOTO`, the shape tests), `measure.py` the text
   measuring (`text_height`, `table_height`); a step imports no other step's private name (`tests/test_cli.py` greps for it). Text

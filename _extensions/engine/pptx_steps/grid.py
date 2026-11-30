@@ -17,7 +17,8 @@ image `⟦engine:item src=..⟧`, its caption, `⟦engine:end⟧`, and a last `�
 `⟦engine:picture src=..[ data=..][ size=..]⟧`, its caption, `⟦engine:end⟧`, a picture (figures.py's
 draw_picture(): the column's width, its aspect kept, its caption under it; "Column n picture",
 "Card n picture", a card's inside its pads and its group; pictures give way, never below PIC_FLOOR
-em, when the text beside them needs the room); in a plain column, `⟦engine:table cols=n[ header]⟧`,
+em, when the text beside them needs the room, a column's or card's code first fit to its box,
+code_blocks.fit_box(), so its wrapped lines do not take that room); in a plain column, `⟦engine:table cols=n[ header]⟧`,
 per row `⟦engine:row⟧` and its cells led by `⟦engine:cell⟧`, its caption, `⟦engine:end⟧`, a native
 table (figures.py's draw_table(), "Column n table", which style_tables styles after);
 `⟦engine:list⟧` (`⟦engine:list ordered start=n⟧`) ... `⟦engine:end⟧`, a list single-body.lua folded
@@ -53,6 +54,7 @@ from pptx.util import Pt
 
 import livery as livery_mod
 
+from .code_blocks import fit_box
 from .columns import rules
 from .figures import draw_picture, draw_table, place_picture, shrink_picture
 from .gallery import draw_gallery
@@ -400,13 +402,17 @@ def _plain_column(slide, x, y, w, room, items, name, slide_height, deck_dir):
     frame, caption box or None)) in order, each at y, the pictures shortened when the column passes
     the room; _place() stacks them."""
     if not any(isinstance(it, tuple) and it[0] in ("quote", "picture", "table") for it in items):
-        return [("text", body_box(slide, x, y, w, room, _flat(items), name), None)]
+        tb = body_box(slide, x, y, w, room, _flat(items), name)
+        fit_box(slide, tb)
+        return [("text", tb, None)]
     parts, run = [], []
 
-    def text():
+    def text():   # a text run's code fit to the column before it is measured: wrapped, it took a picture's room
         nonlocal run
         if run:
-            parts.append(("text", body_box(slide, x, y, w, room, run, name if not parts else f"{name} {len(parts) + 1}"), None))
+            tb = body_box(slide, x, y, w, room, run, name if not parts else f"{name} {len(parts) + 1}")
+            fit_box(slide, tb)
+            parts.append(("text", tb, None))
         run = []
     for it in items:
         if isinstance(it, tuple) and it[0] == "quote":
@@ -511,6 +517,7 @@ def draw_cards(slide, columns, frames, y, room, n_col, slide_height, deck_dir):
             if run or not parts:
                 tb = body_box(slide, x, y, w, room, run, f"Card {n_col} body" + (f" {len(parts) + 1}" if parts else ""))
                 inset(tb.text_frame, bv, bh)
+                fit_box(slide, tb)   # its code at the size the card shows it, before it is measured
                 parts.append(("text", tb, None, _card_height(tb, slide)))
             run = []
         for it in items:

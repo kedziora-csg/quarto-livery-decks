@@ -1,7 +1,7 @@
 """Code blocks in the pptx: each a block of lines, its indentation kept, fit to its box.
 
-pandoc writes a code block as one paragraph in the code face (pandoc's Courier, or the livery's
-monofont: common.CODE_FACES): a highlighted block's lines parted by a:br, an unhighlighted one's
+pandoc writes a code block as one paragraph in the code face (pandoc's Courier, the livery's
+monofont, or the deck's own `monofont:`: common.CODE_FACES): a highlighted block's lines parted by a:br, an unhighlighted one's
 (no language, a text tree, terminal output) as raw line feeds inside its runs' text, which
 LibreOffice draws as a paragraph a line (each with the body's space before it: a double-spaced
 block) and a viewer may drop a line's leading spaces at (a tree read as a flat list, #178).
@@ -9,13 +9,17 @@ block) and a viewer may drop a line's leading spaces at (a tree read as a flat l
 normalize(), first of the Presentation steps (pptx_post.py), so every step after it measures and
 moves the block as its lines: a run's line feeds become a:br (each break carrying the run's
 properties, so its size steps with the text), and a line's leading spaces no-break spaces, which
-no viewer collapses.
+no viewer collapses. It adds the deck's own monofont to the code faces first (deck_code_face()).
 
 fit(), after type_step (it reads the final sizes, the deck's step applied): a block whose longest
 line is wider than its box (the box's width less its insets and the paragraph's left margin) is
 set smaller until it fits, to the half point, no smaller than the table type (stepped as the deck
 steps it); past that floor it stays at the floor and wraps, warned of, naming the slide. HTML
 scrolls a wide block and the PDF's runs past the margin (make qa's edge check catches that one).
+
+fit_box(), the same fit on one box, unwarned: grid.py fits a grid column's or card's code to its
+text box before it measures the column, so the code's wrapped lines do not take the room a picture
+under it needs (fit() fits it again after type_step, at the deck's sizes).
 """
 
 import sys
@@ -29,7 +33,7 @@ from pptx.text.text import _Paragraph
 import livery as livery_mod
 
 from . import docprops
-from .common import LIVERY, is_code_para, slide_title
+from .common import LIVERY, deck_code_face, is_code_para, slide_title
 from .measure import PX, face, para_size, BODY
 
 NBSP = " "
@@ -97,6 +101,7 @@ def _code_paras(prs):
 
 
 def normalize(prs, path: Path) -> None:
+    deck_code_face(prs)
     n = 0
     for _, _, p in list(_code_paras(prs)):
         before = etree.tostring(p)
@@ -146,6 +151,31 @@ def _set_size(p, pt):
         el.set("sz", sz)
 
 
+def _fit_para(slide, sh, p, floor):
+    """The code paragraph p of shape sh set smaller until its longest line fits its box, to the half
+    point, no smaller than floor: (whether it changed, whether it still wraps at the floor)."""
+    room = _room(sh, p, slide)
+    rows = _lines(p)
+    pt = para_size(_Paragraph(p, sh), sh, slide) / 12700
+    if not room or _width(rows, pt) <= room:
+        return False, False
+    want = livery_mod.half_pt(pt * room / _width(rows, pt))
+    while want > floor and _width(rows, want) > room:   # the half-point rounding may land a hair wide
+        want -= 0.5
+    want = max(want, floor)
+    wraps = _width(rows, want) > room   # at the floor, which the rounding may land on a hair wide
+    if want < pt:
+        _set_size(p, want)
+    return want < pt, wraps
+
+
+def fit_box(slide, sh) -> int:
+    """Each code paragraph in the text box sh fit to it, to the table type (unstepped: grid.py runs
+    before type_step), unwarned (fit() warns, after the step); the number set smaller."""
+    floor = livery_mod.half_pt(livery_mod.type_pt(LIVERY, "table"))
+    return sum(_fit_para(slide, sh, p, floor)[0] for p in sh._element.iter(qn("a:p")) if is_code_para(p))
+
+
 def fit(prs, path: Path) -> None:
     part = docprops.part(prs)
     step = 1.0
@@ -157,21 +187,11 @@ def fit(prs, path: Path) -> None:
     for slide, sh, p in _code_paras(prs):
         if sh._element.tag == qn("p:graphicFrame"):   # a table cell's width is its column's: left as it is
             continue
-        room = _room(sh, p, slide)
-        rows = _lines(p)
-        pt = para_size(_Paragraph(p, sh), sh, slide) / 12700
-        if not room or _width(rows, pt) <= room:
-            continue
-        want = livery_mod.half_pt(pt * room / _width(rows, pt))
-        while want > floor and _width(rows, want) > room:   # the half-point rounding may land a hair wide
-            want -= 0.5
-        if want < floor:
+        changed, wraps = _fit_para(slide, sh, p, floor)
+        if wraps:
             print(f"code_blocks: WARNING: slide {slide_title(slide)!r}: a code block's longest line is wider than its box "
                   f"at {floor:g} pt; it wraps (shorten its lines, or split the block)", file=sys.stderr)
-            want = floor
-        if want < pt:
-            _set_size(p, want)
-            n += 1
+        n += changed
     if n:
         print(f"code_blocks: {n} wide code block(s) set smaller to fit their boxes → {path.name}")
 

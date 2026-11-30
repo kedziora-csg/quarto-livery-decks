@@ -26,7 +26,13 @@ A release's entry is written here before its tag is pushed, and becomes its note
   any text after it. pandoc's writer demoted it to the Comparison layout, the text above the
   picture squeezed into a small heading box and the text after it dropped. A column of only a
   picture or table beside text stays pandoc's Two Content, as before; a linked picture under text
-  still does not stack (warned of).
+  still does not stack (warned of). Code above the picture is fit to the column before the column
+  is measured, so its lines no longer wrap at the body size and squeeze the picture to a sliver.
+- **A deck's own `monofont:` is code in pptx** (`format: engine-pptx: monofont: Menlo`): its code
+  blocks stay one block of lines, keep their indentation and are fit to their box, as the
+  livery's mono already was; they were cut into a paragraph a line and never fit. A code block
+  whose longest line is still wider than its box at the smallest size is now always warned of
+  (rounding up to that size hid it).
 
 - **`make qa` no longer fails a table slide under a watermark**: a letter of the turned watermark
   over a table read as a cell running into the next column (a deck with `watermark: DRAFT` failed
